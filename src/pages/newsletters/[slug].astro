@@ -2,30 +2,89 @@
 import Base from '../../layouts/Base.astro';
 import '../../styles/pages.css';
 import { url } from '../../lib/data';
-import { issues, blocks } from '../../lib/issues';
+import { issues, layout, linkify, esc } from '../../lib/issues';
 export function getStaticPaths() { return issues.map((s) => ({ params: { slug: s.slug }, props: { s } })); }
 const { s } = Astro.props;
-const parts = blocks(s.body);
+const L = layout(s.body);
 ---
 <Base title={s.title} active="More" description={s.preview || 'A past issue of In the Loop.'}>
-  <section class="band hero">
-    <div class="wrap">
-      <p class="eyebrow"><a href={url('/newsletters')} style="text-decoration:none">Newsletters</a> / In the Loop</p>
-      <h1 style="margin-bottom:12px;max-width:860px">{s.title}</h1>
-      <p class="meta" style="margin-bottom:16px">{s.date}</p>
-      {s.preview && <p class="lead" style="margin-bottom:28px;max-width:760px">{s.preview}</p>}
-      <div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn" href={url('/newsletters#nl-form')}>Get the next issue</a><a class="btn line" href={url('/newsletters')}>All newsletters</a></div>
+  <article class="itl">
+    <div class="itl-wrap">
+      <p class="itl-crumb"><a href={url('/newsletters')}>In the Loop</a> / Week of {s.date}</p>
+      <p class="itl-eyebrow">In the Loop Weekly</p>
+      <h1>{s.title}</h1>
+      {s.preview && <p class="itl-dek">{s.preview}</p>}
+      <div class="itl-by"><span>Week of {s.date}</span><span>By Sara and Dillon</span>{L.sections.filter((x) => x.title).length > 0 && <span>{L.sections.filter((x) => x.title).map((x) => x.title).join(', ')}</span>}</div>
+      <div class="itl-layout">
+        <div class="itl-main">
+          {L.sections.map((sec) => (
+            <div class="itl-sec">
+              {sec.title && <h2>{sec.title}</h2>}
+              {sec.sub && <p class="itl-sub">{sec.sub}</p>}
+              {sec.nodes.map((n) =>
+                n.t === 'card' ? <div class="itl-card"><h3>{n.title}</h3>{n.paras.map((p) => <p set:html={linkify(p)} />)}</div>
+                : n.t === 'item' ? <div class="itl-item"><h3>{n.title}</h3>{n.paras.map((p) => <p set:html={linkify(p)} />)}</div>
+                : n.t === 'picks' ? <div class="itl-picks">{n.picks.map((p) => <div class="itl-card"><p class="itl-lbl">{p.label}</p><h3>{p.title}</h3>{p.text && <p set:html={linkify(p.text)} />}</div>)}</div>
+                : n.t === 'stat' ? <div class="itl-item"><p class="itl-lbl">{n.label}</p><p class="itl-stat">{n.value}</p><p set:html={linkify(n.text)} /></div>
+                : <p class="itl-p" set:html={linkify(n.text)} />
+              )}
+            </div>
+          ))}
+        </div>
+        <aside class="itl-side">
+          {L.event && (
+            <div class="itl-event">
+              <p class="itl-lbl">Our next event</p>
+              <h3>{L.event.title}</h3>
+              {L.event.when && <p><b>{L.event.when}</b></p>}
+              {L.event.text && <p>{L.event.text}</p>}
+              <a class="itl-pill gold" href={L.event.rsvp || url('/things-to-do')}>{L.event.rsvp ? 'RSVP for this event' : 'RSVP on Things to Do'}</a>
+            </div>
+          )}
+          <div class="itl-cta"><h3>Get your Area Market Analysis</h3><p>See what is happening in your neighborhood.</p><a class="itl-pill" href={url('/ask-dillon')}>Ask Dillon</a></div>
+          <div class="itl-cta"><h3>Get In the Loop in your inbox</h3><p>Every week, the best of eating, doing and living in Houston.</p><a class="itl-pill" href={url('/newsletters#nl-form')}>Subscribe</a></div>
+        </aside>
+      </div>
+      <p class="itl-all"><a href={url('/newsletters')}>All newsletters</a></p>
     </div>
-  </section>
-  <section class="band">
-    <div class="wrap" style="max-width:780px">
-      {parts.map((b) => b.kind === 'h2' ? <h2 style="margin:44px 0 16px;font-size:30px">{b.text}</h2> : b.kind === 'h3' ? <h3 style="margin:32px 0 12px">{b.text}</h3> : <p style="font-size:18px;line-height:1.75;margin:0 0 20px">{b.text}</p>)}
-    </div>
-  </section>
-  <section class="band butter">
-    <div class="wrap" style="display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap">
-      <div style="max-width:700px"><h3 style="margin-bottom:8px">Want the Next One in Your Inbox?</h3><p style="font-size:17px">In the Loop is free to join, and you can leave with one click.</p></div>
-      <a class="btn" href={url('/newsletters#nl-form')}>Join In the Loop</a>
-    </div>
-  </section>
+  </article>
 </Base>
+<style is:global>
+.itl{background:#F9F5F4;color:#1f2d38;font-size:17px;line-height:1.6}
+.itl-wrap{max-width:1120px;margin:0 auto;padding:40px 32px 64px}
+.itl a{color:#004AAD}
+.itl-crumb{font-size:14px;color:#5a6b78;margin:0 0 20px}
+.itl-crumb a{text-decoration:none}
+.itl-eyebrow,.itl-sub,.itl-lbl{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:#004AAD;margin:0 0 10px}
+.itl h1{font-family:var(--serif,'Fraunces',Georgia,serif);font-weight:700;font-size:clamp(28px,4.2vw,42px);line-height:1.15;color:#20455E;margin:0 0 16px;max-width:880px;text-wrap:balance}
+.itl-dek{font-size:20px;color:#3b4d5b;max-width:760px;margin:0 0 20px}
+.itl-by{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;color:#5a6b78;padding:14px 0;border-top:3px solid #D8BB53;margin-bottom:36px}
+.itl-layout{display:flex;flex-wrap:wrap;gap:48px}
+.itl-main{flex:999 1 560px;min-width:0}
+.itl-side{flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:20px;align-self:flex-start}
+.itl-sec{margin-bottom:44px}
+.itl-sec h2{font-family:var(--serif,'Fraunces',Georgia,serif);font-size:30px;color:#20455E;margin:0 0 6px}
+.itl-sub{margin:0 0 16px}
+.itl-card{background:#fff;border-radius:12px;padding:24px;border:1px solid #e6dfdc;margin-bottom:8px}
+.itl-card h3{font-family:var(--serif,'Fraunces',Georgia,serif);font-size:23px;line-height:1.25;color:#20455E;margin:0 0 8px}
+.itl-card p,.itl-item p,.itl-p{margin:0 0 10px}
+.itl-tag{display:inline-block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;background:#20455E;color:#fff;border-radius:6px;padding:3px 9px;margin-bottom:10px}
+.itl-item{padding:18px 0;border-top:1px solid #e0d8d4}
+.itl-item h3{font-family:var(--serif,'Fraunces',Georgia,serif);font-size:20px;line-height:1.3;color:#20455E;margin:0 0 4px}
+.itl-picks{display:flex;flex-wrap:wrap;gap:16px;margin-top:8px}
+.itl-picks .itl-card{flex:1 1 240px;min-width:0}
+.itl-stat{font-family:var(--serif,'Fraunces',Georgia,serif);font-size:44px;font-weight:700;color:#004AAD;line-height:1.1;margin:0 0 6px!important}
+.itl-event{background:#20455E;color:#fff;border-radius:12px;padding:24px}
+.itl-event .itl-lbl{color:#D8BB53}
+.itl-event h3{font-family:var(--serif,'Fraunces',Georgia,serif);font-size:23px;line-height:1.25;margin:0 0 8px;color:#fff}
+.itl-event p{margin:0 0 10px;font-size:15px}
+.itl-cta{background:#fff;border:1px solid #e6dfdc;border-radius:12px;padding:24px}
+.itl-cta h3{font-family:var(--serif,'Fraunces',Georgia,serif);font-size:21px;color:#20455E;margin:0 0 8px}
+.itl-cta p{font-size:15px;margin:0 0 14px}
+.itl .itl-pill{display:inline-block;background:#004AAD;color:#fff;border-radius:999px;padding:10px 22px;font-weight:700;font-size:15px;min-height:44px;line-height:24px;text-decoration:none}
+.itl .itl-pill.gold{background:#D8BB53;color:#20455E}
+.itl-all{margin-top:32px;font-size:15px}
+main:has(.itl)+.share-wrap{background:#F9F5F4;padding:0 32px 56px}
+main:has(.itl)+.share-wrap .share-card{max-width:1056px}
+@media(max-width:700px){main:has(.itl)+.share-wrap{padding:0 32px 40px}.itl-wrap{padding:28px 32px 40px}}
+</style>
