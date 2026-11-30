@@ -10,9 +10,51 @@ const PATHS = { account: url('/account'), signin: url('/sign-in'), home: url('/'
 <script is:inline define:vars={{ SB, PATHS }}>
   (function () {
     var sb = null;
+    // Cloudflare Turnstile. Each sign in, sign up and password reset asks for a quick bot check first. If the check cannot load, the request still goes through and the server decides.
+    var TS_KEY = '0x4AAAAAAGZ7TEXP5Yy2E0Pq', tsReady = null, tsBox = null, tsId = null;
+    function tsLoad() {
+      if (window.turnstile) return Promise.resolve(true);
+      if (!tsReady) tsReady = new Promise(function (ok) {
+        var s = document.createElement('script');
+        s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        s.async = true; s.onload = function () { ok(true); }; s.onerror = function () { ok(false); };
+        document.head.appendChild(s);
+      });
+      return tsReady;
+    }
+    function tsToken() {
+      return tsLoad().then(function (ready) {
+        if (!ready || !window.turnstile) return undefined;
+        return new Promise(function (resolve) {
+          var done = false;
+          function fin(t) { if (done) return; done = true; resolve(t || undefined); }
+          try {
+            if (!tsBox) { tsBox = document.createElement('div'); tsBox.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99999'; document.body.appendChild(tsBox); }
+            if (tsId !== null) { try { window.turnstile.remove(tsId); } catch (e) {} tsId = null; }
+            tsId = window.turnstile.render(tsBox, { sitekey: TS_KEY, appearance: 'interaction-only', callback: fin, 'error-callback': function () { fin(); }, 'timeout-callback': function () { fin(); } });
+          } catch (e) { fin(); }
+          setTimeout(fin, 25000);
+        });
+      });
+    }
+    function tsGuard(client) {
+      ['signInWithPassword', 'signUp', 'resetPasswordForEmail'].forEach(function (n) {
+        var orig = client.auth[n].bind(client.auth);
+        client.auth[n] = function (a, b) {
+          return tsToken().then(function (t) {
+            if (!t) return orig(a, b);
+            if (n === 'resetPasswordForEmail') return orig(a, Object.assign({}, b, { captchaToken: t }));
+            var x = Object.assign({}, a); x.options = Object.assign({}, a && a.options, { captchaToken: t });
+            return orig(x);
+          });
+        };
+      });
+      return client;
+    }
     // Plain words for the things Supabase can say back. Never shows a technical message to a reader.
     function friendly(err) {
       var c = String((err && err.code) || ''), m = String((err && err.message) || '');
+      if (/captcha/i.test(m)) return 'We could not confirm you are a real person. Please refresh the page and try again.';
       if (c === 'invalid_credentials' || /invalid login/i.test(m)) return 'That email and password do not match. Check them and try again, or reset your password.';
       if (c === 'email_not_confirmed' || /not confirmed/i.test(m)) return 'Please confirm your email first. Use the link we sent when you signed up.';
       if (c === 'weak_password' || /at least|weak/i.test(m)) return 'Please choose a stronger password, with at least 8 characters.';
@@ -25,6 +67,7 @@ const PATHS = { account: url('/account'), signin: url('/sign-in'), home: url('/'
       paths: PATHS,
       client: function () {
         if (!sb && window.supabase) sb = window.supabase.createClient(SB.url, SB.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+        if (sb && !sb.__tsGuarded) { sb.__tsGuarded = true; tsGuard(sb); }
         return sb;
       },
       friendly: friendly,
