@@ -2,29 +2,29 @@
 import Base from '../../layouts/Base.astro';
 import '../../styles/pages.css';
 import { url } from '../../lib/data';
-import { issues, layout, linkify, esc } from '../../lib/issues';
+import { issues, layout, linkify, esc, titleCase } from '../../lib/issues';
 export function getStaticPaths() { return issues.map((s) => ({ params: { slug: s.slug }, props: { s } })); }
 const { s } = Astro.props;
 const L = layout(s.body);
 ---
-<Base title={s.title} active="More" description={s.preview || 'A past issue of In the Loop.'}>
+<Base title={titleCase(s.title)} active="More" description={s.preview || 'A past issue of In the Loop.'}>
   <article class="itl">
     <div class="itl-wrap">
       <p class="itl-crumb"><a href={url('/newsletters')}>In the Loop</a> / Week of {s.date}</p>
       <p class="itl-eyebrow">In the Loop Weekly</p>
-      <h1>{s.title}</h1>
+      <h1>{titleCase(s.title)}</h1>
       {s.preview && <p class="itl-dek">{s.preview}</p>}
-      <div class="itl-by"><span>Week of {s.date}</span><span>By Sara and Dillon</span>{L.sections.filter((x) => x.title).length > 0 && <span>{L.sections.filter((x) => x.title).map((x) => x.title).join(', ')}</span>}</div>
+      <div class="itl-by"><span>Week of {s.date}</span><span>By Sara and Dillon</span>{L.sections.filter((x) => x.title).length > 0 && <span>{L.sections.filter((x) => x.title).map((x) => titleCase(x.title)).join(', ')}</span>}</div>
       <div class="itl-layout">
         <div class="itl-main">
           {L.sections.map((sec) => (
             <div class="itl-sec">
-              {sec.title && <h2>{sec.title}</h2>}
+              {sec.title && <h2>{titleCase(sec.title)}</h2>}
               {sec.sub && <p class="itl-sub">{sec.sub}</p>}
               {sec.nodes.map((n) =>
-                n.t === 'card' ? <div class="itl-card"><h3>{n.title}</h3>{n.paras.map((p) => <p set:html={linkify(p)} />)}</div>
-                : n.t === 'item' ? <div class="itl-item"><h3>{n.title}</h3>{n.paras.map((p) => <p set:html={linkify(p)} />)}</div>
-                : n.t === 'picks' ? <div class="itl-picks">{n.picks.map((p) => <div class="itl-card"><p class="itl-lbl">{p.label}</p><h3>{p.title}</h3>{p.text && <p set:html={linkify(p.text)} />}</div>)}</div>
+                n.t === 'card' ? <div class="itl-card"><h3>{titleCase(n.title)}</h3>{n.paras.map((p) => <p set:html={linkify(p)} />)}</div>
+                : n.t === 'item' ? <div class="itl-item"><h3>{titleCase(n.title)}</h3>{n.paras.map((p) => <p set:html={linkify(p)} />)}</div>
+                : n.t === 'picks' ? <div class="itl-picks">{n.picks.map((p) => <div class="itl-card"><p class="itl-lbl">{p.label}</p><h3>{titleCase(p.title)}</h3>{p.text && <p set:html={linkify(p.text)} />}</div>)}</div>
                 : n.t === 'stat' ? <div class="itl-item"><p class="itl-lbl">{n.label}</p><p class="itl-stat">{n.value}</p><p set:html={linkify(n.text)} /></div>
                 : <p class="itl-p" set:html={linkify(n.text)} />
               )}
@@ -35,7 +35,7 @@ const L = layout(s.body);
           {L.event && (
             <div class="itl-event">
               <p class="itl-lbl">Our next event</p>
-              <h3>{L.event.title}</h3>
+              <h3>{titleCase(L.event.title)}</h3>
               {L.event.when && <p><b>{L.event.when}</b></p>}
               {L.event.text && <p>{L.event.text}</p>}
               <a class="itl-pill gold" href={L.event.rsvp || url('/things-to-do')}>{L.event.rsvp ? 'RSVP for this event' : 'RSVP on Things to Do'}</a>
