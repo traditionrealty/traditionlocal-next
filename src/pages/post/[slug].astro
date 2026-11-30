@@ -24,6 +24,7 @@ const flush = () => {
 for (const raw of (p.body || '').split('\n')) {
   const l = raw.trim();
   if (!l) flush();
+  else if (/^[_=*-]{5,}$/.test(l)) { flush(); blocks.push({ t: 'hr' }); }
   else if (/^###\s+/.test(l)) { flush(); blocks.push({ t: 'h3', x: l.replace(/^###\s+/, '') }); }
   else if (/^##\s+/.test(l)) { flush(); blocks.push({ t: 'h2', x: l.replace(/^##\s+/, '') }); }
   else if (/^[-*•]\s+/.test(l)) { if (para.length) { blocks.push({ t: 'p', lines: para }); para = []; } list.push(l.replace(/^[-*•]\s+/, '')); }
@@ -48,6 +49,7 @@ flush();
         {blocks.map((b) =>
           b.t === 'h2' ? <h2 style="margin:40px 0 14px" set:html={inline(b.x || '')} />
           : b.t === 'h3' ? <h3 style="margin:28px 0 10px" set:html={inline(b.x || '')} />
+          : b.t === 'hr' ? <hr style="border:0;border-top:1px solid #d9d4c7;margin:32px 0" />
           : b.t === 'ul' ? <ul style="font-size:19px;line-height:1.7;margin:0 0 20px;padding-left:24px">{(b.lines || []).map((li) => <li style="margin-bottom:6px" set:html={inline(li)} />)}</ul>
           : <p style="font-size:19px;line-height:1.7;margin-bottom:20px" set:html={(b.lines || []).map(inline).join('<br />')} />
         )}
