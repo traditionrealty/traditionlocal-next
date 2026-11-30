@@ -65,13 +65,17 @@ const contentRows = rawEvents.length ? [...rawContent.filter((r) => r.type !== '
 // The sheet can send dates as 2026-04-26 or as 4/26/2026. The pages read month/day/year, so convert once, here.
 const usDate = (s: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '').trim()); return m ? (+m[2]) + '/' + (+m[3]) + '/' + m[1] : s; };
 
+const DAYS: Record<string, string> = { Monday: 'Mon', Tuesday: 'Tue', Wednesday: 'Wed', Thursday: 'Thu', Friday: 'Fri', Saturday: 'Sat', Sunday: 'Sun' };
+function shortHours(x: string): string {
+  return x.replace(/\s*\([^)]*\)/g, '').replace(/\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/g, (d) => DAYS[d]).replace(/\s+/g, ' ').trim();
+}
 export const profiles: Profile[] = rawProfiles.filter((r) => r.name).map((r) => ({
   slug: r.slug || slugify(r.name), name: r.name, type: r.type, area: r.area, summary: r.summary, description: r.description,
   status: r.status, address: r.address, website: r.website, phone: r.phone, postalCity: r.postal_city,
   heroImage: r.hero_image, heroAlt: r.hero_alt, heroCredit: r.hero_credit, heroRights: r.hero_rights, gallery: list(r.gallery),
   faqs: faqs(r.faqs), typicalHomes: r.typical_homes, localTake: r.local_take, bestFor: r.best_for, schools: r.school_district,
   zips: r.zip_codes, region: r.region, subCategory: r.sub_category, tags: list(r.tags),
-  hours: String(r.hours || '').split(/\s*;\s*/).map((x) => x.trim()).filter(Boolean), priceRange: r.price_range || '', mapsUrl: r.maps_url || '', menuUrl: r.menu_url || '',
+  hours: String(r.hours || '').split(/\s*;\s*|,\s*(?=(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun|Daily)\b)/).map(shortHours).filter(Boolean), priceRange: r.price_range || '', mapsUrl: r.maps_url || '', menuUrl: r.menu_url || '',
   googleRating: Number(r.google_rating) > 0 ? Number(r.google_rating) : 0, googleReviews: Number(r.google_reviews) > 0 ? Number(r.google_reviews) : 0,
   show: { living: on(r.show_living), reviews: on(r.show_reviews), nearby: on(r.show_nearby), events: on(r.show_events), newsletter: on(r.show_newsletter), faq: on(r.show_faq), media: on(r.show_media) },
   published: (r.page_status || '').toLowerCase() === 'published', spotlight: ticked(r.spotlight),
