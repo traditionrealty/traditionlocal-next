@@ -10,6 +10,7 @@ export type Profile = {
   heroImage: string; heroAlt: string; heroCredit: string; heroRights: string; gallery: string[];
   faqs: { q: string; a: string }[]; typicalHomes: string; localTake: string; bestFor: string;
   schools: string; zips: string; region: string; subCategory: string; tags: string[];
+  hours: string[]; priceRange: string; mapsUrl: string; menuUrl: string; googleRating: number; googleReviews: number;
   show: Record<string, boolean>; published: boolean; spotlight: boolean;
 };
 export type Content = {
@@ -70,6 +71,8 @@ export const profiles: Profile[] = rawProfiles.filter((r) => r.name).map((r) => 
   heroImage: r.hero_image, heroAlt: r.hero_alt, heroCredit: r.hero_credit, heroRights: r.hero_rights, gallery: list(r.gallery),
   faqs: faqs(r.faqs), typicalHomes: r.typical_homes, localTake: r.local_take, bestFor: r.best_for, schools: r.school_district,
   zips: r.zip_codes, region: r.region, subCategory: r.sub_category, tags: list(r.tags),
+  hours: String(r.hours || '').split(/\s*;\s*/).map((x) => x.trim()).filter(Boolean), priceRange: r.price_range || '', mapsUrl: r.maps_url || '', menuUrl: r.menu_url || '',
+  googleRating: Number(r.google_rating) > 0 ? Number(r.google_rating) : 0, googleReviews: Number(r.google_reviews) > 0 ? Number(r.google_reviews) : 0,
   show: { living: on(r.show_living), reviews: on(r.show_reviews), nearby: on(r.show_nearby), events: on(r.show_events), newsletter: on(r.show_newsletter), faq: on(r.show_faq), media: on(r.show_media) },
   published: (r.page_status || '').toLowerCase() === 'published', spotlight: ticked(r.spotlight),
 })).filter((p) => IS_PREVIEW || p.published);
