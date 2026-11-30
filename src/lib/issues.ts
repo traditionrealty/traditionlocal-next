@@ -115,3 +115,15 @@ export function layout(body: string): Layout {
   }
   return { sections: sections.filter((s) => s.nodes.length || s.title), event, ask };
 }
+
+const SMALL = new Set(['a', 'an', 'and', 'as', 'at', 'but', 'by', 'for', 'in', 'of', 'on', 'or', 'the', 'to', 'vs', 'with', 'from', 'is']);
+/** Title case: capitalize the first letter of each word, keeping small words lowercase unless first, last or after a colon. */
+export function titleCase(s: string): string {
+  const w = s.split(' ');
+  return w.map((x, i) => {
+    const lower = x.toLowerCase();
+    const first = i === 0 || /:$/.test(w[i - 1] || '');
+    if (!first && i !== w.length - 1 && SMALL.has(lower)) return x;
+    return x.charAt(0).toUpperCase() + x.slice(1);
+  }).join(' ');
+}
