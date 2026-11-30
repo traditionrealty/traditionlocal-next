@@ -68,7 +68,7 @@ const web = b.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
           <h3 style="margin-bottom:20px">Good to Know</h3>
           {b.address && <p class="fact"><span>Address</span><b>{b.address}{b.postalCity && `, ${b.postalCity}`}</b></p>}
           <p class="fact"><span>Status</span><b>{status}</b></p>
-          {b.hours.length > 0 && !(isClosed(b) && !/temporar/i.test(b.status)) && <div class="fact"><span>Hours</span><b style="display:block;font-weight:600">{b.hours.map((h) => <span style="display:block">{h}</span>)}</b></div>}
+          {b.hours.length > 0 && !(isClosed(b) && !/temporar/i.test(b.status)) && <div class="fact"><span>Hours</span><b style="display:block;font-weight:600">{b.hours.map((h) => <span style="display:block;white-space:nowrap;font-size:13px;color:inherit">{h}</span>)}</b></div>}
           {b.phone && <p class="fact"><span>Phone</span><b>{b.phone}</b></p>}
           {b.website && <p class="fact"><span>Website</span><b>{web}</b></p>}
           {b.priceRange && <p class="fact"><span>Price</span><b>{b.priceRange}</b></p>}
