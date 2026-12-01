@@ -110,7 +110,15 @@ export const posts = () => content.filter((c) => c.type !== 'Review' && c.type !
 
 // Where each kind of page lives.
 const BASE = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
-export const url = (p: string) => BASE + p;
+// GitHub Pages serves each page as a folder (e.g. /food/third-gen-coffee/index.html) and
+// 301-redirects the no-slash address to the slash one. Every internal link should go straight
+// to the real address so Google (and visitors) never hit that extra redirect hop. A path with a
+// file extension, a query string, or a hash is left alone, since those are not page addresses.
+export const url = (p: string) => {
+  const full = BASE + p;
+  if (p.endsWith('/') || /[?#]/.test(p) || /\.[a-z0-9]+$/i.test(p)) return full;
+  return full + '/';
+};
 export function pathFor(e: Profile | Content): string {
   if ('title' in e) return e.type === 'Event' ? `/events/${e.slug}` : e.type === 'Review' ? `/reviews/${e.slug}` : `/post/${e.slug}`; // Articles, Guides, and any other written piece live under /post
   switch (e.type) {
