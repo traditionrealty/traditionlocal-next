@@ -46,7 +46,8 @@ const rowNo = new Map<any, number>(content.map((c, i) => [c, i] as [any, number]
 const newest = (a: any, b: any) => (b.reviewDate ? ts(b.reviewDate) : Infinity) - (a.reviewDate ? ts(a.reviewDate) : Infinity) || (rowNo.get(b) ?? 0) - (rowNo.get(a) ?? 0);
 const reviewPool = (written.length >= 6 ? written : liveReviews()).filter((r) => !looksClosed(byName(r.profile))).slice().sort(newest);
 // Articles and guides from the Content tab join the feed: one after every two reviews, newest first.
-const postPool = posts().filter((p) => snippet(p)).sort(newest).slice(0, 6);
+// Dated articles first, newest to oldest. Articles with no date follow, with rows lower in the sheet counting as newer.
+const postPool = posts().filter((p) => snippet(p)).sort((a, b) => (ts(b.reviewDate) - ts(a.reviewDate)) || (rowNo.get(b) ?? 0) - (rowNo.get(a) ?? 0)).slice(0, 6);
 const feedPool: any[] = [];
 for (let i = 0, j = 0; feedPool.length < 18 && (i < reviewPool.length || j < postPool.length);) {
   for (let n = 0; n < 2 && i < reviewPool.length && feedPool.length < 18; n++) feedPool.push(reviewPool[i++]);
