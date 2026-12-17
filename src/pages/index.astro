@@ -53,6 +53,8 @@ for (let i = 0, j = 0; feedPool.length < 18 && (i < reviewPool.length || j < pos
   for (let n = 0; n < 2 && i < reviewPool.length && feedPool.length < 18; n++) feedPool.push(reviewPool[i++]);
   if (j < postPool.length && feedPool.length < 18) feedPool.push(postPool[j++]);
 }
+// An article card shows the area its places are in, not the list of business names.
+const postArea = (r: any) => { const areas = (r.profile || '').split(';').map((n: string) => byName(n.trim())?.area).filter(Boolean) as string[]; const n: Record<string, number> = {}; areas.forEach((x) => { n[x] = (n[x] || 0) + 1; }); return Object.keys(n).sort((x, y) => n[y] - n[x])[0] || ''; };
 const feed = feedPool.map((r) => { const post = r.type !== 'Review'; const biz = post ? undefined : byName(r.profile); return { r, post, biz, text: snippet(r), m: media(r) || (biz ? media(biz) : null) }; });
 const foodIdx = businesses().filter((b) => isFood(b) && !isClosed(b)).map((b) => ({ n: b.name, u: href(b), a: b.area, c: category(b), r: topRating(b.name), t: foodTab(b) }));
 ---
@@ -153,7 +155,7 @@ const foodIdx = businesses().filter((b) => isFood(b) && !isClosed(b)).map((b) =>
           {feed.map((x, i) => (
             <a class={i >= 6 ? 'card pad feed-more hidden' : 'card pad'} href={href(x.r)} style="text-decoration:none">
               {x.m && <img class="photo" style="height:150px;border-radius:8px;margin-bottom:14px" src={x.m.src} alt={x.m.alt} />}
-              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><span class="tag">{x.post ? x.r.type : 'Review'}</span>{!x.post && stars(x.r.rating) > 0 && <span class="tag soft">{stars(x.r.rating)} out of 5</span>}{(x.post ? x.r.profile : (x.biz && x.biz.area)) && <span class="tag soft">{x.post ? x.r.profile : x.biz.area}</span>}</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><span class="tag">{x.post ? x.r.type : 'Review'}</span>{!x.post && stars(x.r.rating) > 0 && <span class="tag soft">{stars(x.r.rating)} out of 5</span>}{(x.post ? postArea(x.r) : (x.biz && x.biz.area)) && <span class="tag soft">{x.post ? postArea(x.r) : x.biz.area}</span>}</div>
               <h4 style="margin-bottom:8px">{x.post ? x.r.title : (x.biz ? x.biz.name : x.r.title)}</h4>
               <p class="meta" style="font-size:15px;margin-bottom:12px">{x.text}</p>
               <p class="meta" style="font-weight:700;color:var(--blue)">{x.post ? 'Read the ' + x.r.type.toLowerCase() : 'Read the review' + (x.r.reviewDate ? ', ' + dateText(x.r.reviewDate) : '')}</p>
