@@ -2,7 +2,7 @@
 // One page for every Article and Guide in the Content tab. Written the way the body cell is typed:
 // ## and ### headings, bullet lines starting with a dash, **bold**, and [text](https://link) links.
 import Base from '../../layouts/Base.astro';
-import { posts, byName, href, media, dateText, url } from '../../lib/data';
+import { posts, byName, href, media, dateText, url, businesses } from '../../lib/data';
 import { areaPages } from '../../lib/helpers';
 export function getStaticPaths() { return posts().map((p) => ({ params: { slug: p.slug }, props: { p } })); }
 const { p } = Astro.props;
@@ -21,7 +21,11 @@ const flush = () => {
   if (para.length) { blocks.push({ t: 'p', lines: para }); para = []; }
   if (list.length) { blocks.push({ t: 'ul', lines: list }); list = []; }
 };
-for (const raw of (p.body || '').split('\n')) {
+// Some bodies open with the site name and a "# Title" line copied from the sheet; the page already shows both.
+const bodyLines = (p.body || '').split('\n');
+let lead = 0;
+while (lead < bodyLines.length && (!bodyLines[lead].trim() || /^tradition local$/i.test(bodyLines[lead].trim()) || /^#\s+/.test(bodyLines[lead].trim()))) lead++;
+for (const raw of bodyLines.slice(lead)) {
   const l = raw.trim();
   if (!l) flush();
   else if (/^[_=*-]{5,}$/.test(l)) { flush(); blocks.push({ t: 'hr' }); }
@@ -31,6 +35,34 @@ for (const raw of (p.body || '').split('\n')) {
   else { if (list.length) { blocks.push({ t: 'ul', lines: list }); list = []; } para.push(l); }
 }
 flush();
+
+// Link each business named in this article to its page, first mention only.
+const shortName = (n: string) => n.split(' - ')[0].trim();
+const bodyText = esc(p.body || '');
+const postAreas = new Set((p.profile || '').split(';').map((n: string) => (byName(n.trim()) as any)?.area || n.trim()));
+const groups = new Map<string, any[]>();
+for (const b of businesses() as any[]) { const n = shortName(b.name); if (n.length < 5) continue; (groups.get(n) || groups.set(n, []).get(n)!).push(b); }
+const linkTargets = [...groups.entries()].map(([n, list]) => {
+  const pick = list.length === 1 ? list[0] : (list.filter((b) => postAreas.has(b.area)).length === 1 ? list.find((b) => postAreas.has(b.area)) : null);
+  return pick ? { name: esc(n), to: href(pick) } : null;
+}).filter((t: any) => t && bodyText.includes(t.name)).sort((a: any, b: any) => b.name.length - a.name.length) as { name: string; to: string }[];
+const done = new Set<string>();
+const linkNames = (html: string) => html.split(/(<[^>]+>)/).reduce((acc: { out: string; inA: boolean }, part: string) => {
+  if (part.startsWith('<')) { acc.inA = /^<a[\s>]/i.test(part) ? true : /^<\/a>/i.test(part) ? false : acc.inA; acc.out += part; return acc; }
+  let t = part;
+  if (!acc.inA) for (const x of linkTargets) {
+    if (done.has(x.to)) continue;
+    const i = t.indexOf(x.name);
+    if (i < 0) continue;
+    const before = t[i - 1] || ' ', after = t[i + x.name.length] || ' ';
+    if (/\w/.test(before) || /\w/.test(after)) continue;
+    done.add(x.to);
+    t = t.slice(0, i) + `<a href="${x.to}">${x.name}</a>` + t.slice(i + x.name.length);
+    break;
+  }
+  acc.out += t; return acc;
+}, { out: '', inA: false }).out;
+const rich = (s: string) => linkNames(inline(s));
 ---
 <Base title={p.title} description={p.summary} active="">
   <section class="band hero">
@@ -47,11 +79,11 @@ flush();
       <div class="main" style="max-width:720px">
         {m && <figure style="margin:0 0 32px"><img class="photo" style="height:380px;border-radius:12px" src={m.src} alt={m.alt} />{m.credit && <figcaption class="credit">{m.credit}</figcaption>}</figure>}
         {blocks.map((b) =>
-          b.t === 'h2' ? <h2 style="margin:40px 0 14px" set:html={inline(b.x || '')} />
-          : b.t === 'h3' ? <h3 style="margin:28px 0 10px" set:html={inline(b.x || '')} />
+          b.t === 'h2' ? <h2 style="margin:40px 0 14px" set:html={rich(b.x || '')} />
+          : b.t === 'h3' ? <h3 style="margin:28px 0 10px" set:html={rich(b.x || '')} />
           : b.t === 'hr' ? <hr style="border:0;border-top:1px solid #d9d4c7;margin:32px 0" />
-          : b.t === 'ul' ? <ul style="font-size:19px;line-height:1.7;margin:0 0 20px;padding-left:24px">{(b.lines || []).map((li) => <li style="margin-bottom:6px" set:html={inline(li)} />)}</ul>
-          : <p style="font-size:19px;line-height:1.7;margin-bottom:20px" set:html={(b.lines || []).map(inline).join('<br />')} />
+          : b.t === 'ul' ? <ul style="font-size:19px;line-height:1.7;margin:0 0 20px;padding-left:24px">{(b.lines || []).map((li) => <li style="margin-bottom:6px" set:html={rich(li)} />)}</ul>
+          : <p style="font-size:19px;line-height:1.7;margin-bottom:20px" set:html={(b.lines || []).map(rich).join('<br />')} />
         )}
       </div>
       {area && (
