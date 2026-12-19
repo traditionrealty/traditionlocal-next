@@ -113,7 +113,7 @@ const foodIdx = businesses().filter((b) => isFood(b) && !isClosed(b)).map((b) =>
               <div class="pad"><span class="tag">{stars(r.rating)} out of 5</span><h4 style="margin:12px 0 4px">{b.name}</h4><p class="meta">{b.area}</p></div>
             </a>); })}
         </div>
-        <p style="margin-top:24px"><a href={url('/food')} style="font-weight:700">See every place we have reviewed</a></p>
+        <p style="margin-top:24px"><a href={url('/food')} style="font-weight:700">See every place we have reviewed</a><a href={url('/articles')} style="font-weight:700">Browse all articles and guides</a></p>
       </div>
     </section>
   )}
@@ -162,7 +162,7 @@ const foodIdx = businesses().filter((b) => isFood(b) && !isClosed(b)).map((b) =>
             </a>
           ))}
         </div>
-        <p style="margin-top:28px;display:flex;gap:18px;align-items:center;flex-wrap:wrap">{feed.length > 6 && <button class="btn line" id="feed-more-btn" type="button">Show more</button>}<a href={url('/food')} style="font-weight:700">See every place we have reviewed</a></p>
+        <p style="margin-top:28px;display:flex;gap:18px;align-items:center;flex-wrap:wrap">{feed.length > 6 && <button class="btn line" id="feed-more-btn" type="button">Show more</button>}<a href={url('/food')} style="font-weight:700">See every place we have reviewed</a><a href={url('/articles')} style="font-weight:700">Browse all articles and guides</a></p>
       </div>
     </section>
   )}

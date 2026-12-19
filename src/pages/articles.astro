@@ -1,0 +1,37 @@
+---
+import Base from '../layouts/Base.astro';
+import { content, byName, dateText, href, media, posts, url } from '../lib/data';
+const ts = (s: string) => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s || ''); return m ? +new Date(+m[3], +m[1] - 1, +m[2]) : 0; };
+const rowNo = new Map<any, number>(content.map((c, i) => [c, i] as [any, number]));
+const areaOf = (r: any) => { const n: Record<string, number> = {}; (r.profile || '').split(';').map((x: string) => byName(x.trim())?.area).filter(Boolean).forEach((a: any) => { n[a] = (n[a] || 0) + 1; }); return Object.keys(n).sort((x, y) => n[y] - n[x])[0] || ''; };
+const snippet = (r: any) => { const t = (r.summary || r.body || '').replace(/\s+/g, ' ').trim(); return t.length > 150 ? t.slice(0, 150).replace(/\s+\S*$/, '') + '...' : t; };
+// Newest dated first; undated ones follow with later sheet rows counting as newer.
+const all = posts().slice().sort((a, b) => (ts(b.reviewDate) - ts(a.reviewDate)) || (rowNo.get(b) ?? 0) - (rowNo.get(a) ?? 0));
+---
+<Base title="All Articles and Guides" active="" description="Every article and guide from Sara, Dillon, and our contributors, newest first.">
+  <section class="band hero">
+    <div class="wrap">
+      <p class="eyebrow">The archive</p>
+      <h1 style="margin-bottom:16px;max-width:860px">All Articles and Guides</h1>
+      <p class="lead">Everything we have written, newest first.</p>
+    </div>
+  </section>
+  <section class="band">
+    <div class="wrap">
+      <div class="grid g3">
+        {all.map((x) => {
+          const m = media(x); const a = areaOf(x);
+          return (
+            <a class="card pad" href={href(x)} style="text-decoration:none">
+              {m && <img class="photo" style="height:150px;border-radius:8px;margin-bottom:14px" src={m.src} alt={m.alt} loading="lazy" />}
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><span class="tag">{x.type}</span>{a && <span class="tag soft">{a}</span>}</div>
+              <h4 style="margin-bottom:8px">{x.title}</h4>
+              <p class="meta" style="font-size:15px;margin-bottom:12px">{snippet(x)}</p>
+              <p class="meta" style="font-weight:700;color:var(--blue)">Read the {x.type.toLowerCase()}{x.reviewDate ? ', ' + dateText(x.reviewDate) : ''}</p>
+            </a>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+</Base>
