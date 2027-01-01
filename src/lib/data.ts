@@ -199,6 +199,17 @@ export function upcomingEvents(limit = 6, today = new Date()) {
   return events().map((e) => ({ e, a: toDate(e.starts), b: toDate(e.ends || e.starts) })).filter((x) => x.b && x.b >= t)
     .sort((x, y) => +(x.a || 0) - +(y.a || 0)).slice(0, limit).map((x) => x.e);
 }
+// Ended events. An event has ended once its last day is before today. Events with no date never count as ended.
+export const eventEnd = (e: Content): Date | null => toDate(e.ends || e.starts);
+export function isEnded(e: Content, today = new Date()): boolean {
+  const b = eventEnd(e); if (!b) return false;
+  return b < new Date(today.getFullYear(), today.getMonth(), today.getDate());
+}
+// True once an event ended more than this many days ago. Used to stop offering the page to search engines.
+export function endedLongAgo(e: Content, days = 14, today = new Date()): boolean {
+  const b = eventEnd(e); if (!b) return false;
+  return b < new Date(today.getFullYear(), today.getMonth(), today.getDate() - days);
+}
 export const stars = (r: string) => (Number(r) > 0 ? Number(r) : 0);
 
 // New developments for the New Builds search. data/developments.csv comes from the "New Development" rows

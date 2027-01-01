@@ -115,6 +115,7 @@ const features = list.filter((x) => hostsRsvp(x.e)).slice(0, 4).map((x) => ({
         </aside>
       </div>
       <noscript><ul>{list.slice(0, 100).map((x) => <li><a href={href(x.e)}>{x.e.title}</a>, {eventDates(x.e)}</li>)}</ul></noscript>
+      <p class="meta" style="margin-top:20px">Looking for something that already happened? <a href={url('/events/archive')} style="font-weight:700">See past events</a>.</p>
     </div>
   </section>
 
