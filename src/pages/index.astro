@@ -54,7 +54,7 @@ for (let i = 0, j = 0; feedPool.length < 18 && (i < reviewPool.length || j < pos
   if (j < postPool.length && feedPool.length < 18) feedPool.push(postPool[j++]);
 }
 // An article card shows the area its places are in, not the list of business names.
-const postArea = (r: any) => { const areas = (r.profile || '').split(';').map((n: string) => byName(n.trim())?.area).filter(Boolean) as string[]; const n: Record<string, number> = {}; areas.forEach((x) => { n[x] = (n[x] || 0) + 1; }); return Object.keys(n).sort((x, y) => n[y] - n[x])[0] || ''; };
+const postArea = (r: any) => { const areas = (r.profile || '').split(';').map((n: string) => byName(n.trim())?.area).filter(Boolean) as string[]; const n: Record<string, number> = {}; areas.forEach((x) => { n[x] = (n[x] || 0) + 1; }); return Object.keys(n).sort((x, y) => n[y] - n[x])[0] || ((r.profile || '').includes(';') ? '' : (r.profile || '')); };
 const feed = feedPool.map((r) => { const post = r.type !== 'Review'; const biz = post ? undefined : byName(r.profile); return { r, post, biz, text: snippet(r), m: media(r) || (biz ? media(biz) : null) }; });
 const foodIdx = businesses().filter((b) => isFood(b) && !isClosed(b)).map((b) => ({ n: b.name, u: href(b), a: b.area, c: category(b), r: topRating(b.name), t: foodTab(b) }));
 ---
