@@ -1,0 +1,62 @@
+---
+import Base from '../../layouts/Base.astro';
+import '../../styles/pages.css';
+import { events, href, url, eventDates, isEnded, eventEnd } from '../../lib/data';
+import { venuePlace } from '../../lib/helpers';
+
+// Every event that has ended, newest first. Coffee and Conversations meetups are grouped as one series.
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const SERIES = /coffee\s*(&|and)\s*conversations/i;
+const ended = events().filter((e) => isEnded(e)).map((e) => ({ e, end: eventEnd(e) as Date, place: venuePlace(e) })).sort((a, b) => +b.end - +a.end);
+const series = ended.filter((x) => SERIES.test(x.e.title));
+const rest = ended.filter((x) => !SERIES.test(x.e.title));
+const years = [...new Set(rest.map((x) => x.end.getFullYear()))].sort((a, b) => b - a);
+const months = (y: number) => {
+  const m = new Map<number, typeof rest>();
+  rest.filter((x) => x.end.getFullYear() === y).forEach((x) => { const k = x.end.getMonth(); if (!m.has(k)) m.set(k, []); (m.get(k) as typeof rest).push(x); });
+  return [...m.entries()].sort((a, b) => b[0] - a[0]);
+};
+const where = (x: { e: any; place: any }) => (x.place ? x.place.name : x.e.venue || x.e.profile || '');
+---
+<Base title="Past Events Archive" active="Things to Do" description="A record of Houston events that have already happened, by year and month, with our Coffee and Conversations meetups.">
+  <section class="band hero">
+    <div class="wrap">
+      <p class="meta" style="margin-bottom:12px"><a href={url('/things-to-do')} style="font-weight:700">Things to do</a> &rsaquo; Past events</p>
+      <p class="eyebrow">Past events</p>
+      <h1 style="margin-bottom:16px;max-width:900px">Houston Events We Have Covered</h1>
+      <p class="lead" style="max-width:720px">A record of events that have already happened, newest first. Looking for what is on now? See <a href={url('/things-to-do')} style="font-weight:700">Things to do</a>.</p>
+    </div>
+  </section>
+
+  {series.length > 0 && (
+    <section class="band" id="coffee-and-conversations">
+      <div class="wrap">
+        <p class="eyebrow">Our meetups</p><h2 style="margin-bottom:8px">Coffee and Conversations</h2>
+        <p class="meta" style="margin-bottom:20px;max-width:70ch">Small community meetups at local cafes, hosted by Tradition Local.</p>
+        <ul style="list-style:none;padding:0;margin:0;display:grid;gap:10px">
+          {series.map((x) => <li><span class="tag">{eventDates(x.e)}, {x.end.getFullYear()}</span> <a href={href(x.e)} style="font-weight:700">{where(x) || x.e.title}</a></li>)}
+        </ul>
+      </div>
+    </section>
+  )}
+
+  {years.map((y, i) => (
+    <section class={(series.length > 0 ? i % 2 === 1 : i % 2 === 0) ? 'band' : 'band tint'} id={'y' + y}>
+      <div class="wrap">
+        <p class="eyebrow">{y}</p><h2 style="margin-bottom:24px">Events in {y}</h2>
+        {months(y).map(([m, rows]) => (
+          <div style="margin-bottom:28px">
+            <h3 style="margin-bottom:12px">{MONTHS[m]}</h3>
+            <ul style="list-style:none;padding:0;margin:0;display:grid;gap:10px">
+              {rows.map((x) => <li><span class="tag">{eventDates(x.e)}</span> <a href={href(x.e)} style="font-weight:700">{x.e.title}</a>{where(x) && <span class="meta"> at {where(x)}</span>}</li>)}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+  ))}
+
+  {ended.length === 0 && (
+    <section class="band"><div class="wrap"><div class="card pad"><b>No past events yet.</b><p class="meta" style="margin-top:4px">Events move here after they end.</p></div></div></section>
+  )}
+</Base>
